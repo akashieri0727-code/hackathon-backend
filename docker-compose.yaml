@@ -1,0 +1,35 @@
+# ローカル開発用（Cloud SQL の代わりに MySQL コンテナを使う）
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      MYSQL_USER: uttc
+      MYSQL_PWD: localpass
+      MYSQL_HOST: db:3306
+      MYSQL_DATABASE: hackathon
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: localroot
+      MYSQL_USER: uttc
+      MYSQL_PASSWORD: localpass
+      MYSQL_DATABASE: hackathon
+    ports:
+      - "33306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # 初期化中の一時サーバーはTCPを受け付けないので、TCPで確認して本番起動を待つ
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-plocalroot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql_data:

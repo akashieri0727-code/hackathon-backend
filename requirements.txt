@@ -1,0 +1,6 @@
+fastapi[standard]
+sqlalchemy[asyncio]
+asyncmy
+cryptography
+# 1.46.0はFastAPI 0.165.1と互換性がなく、リクエスト時にエラーになるため
+opentelemetry-api<1.46
