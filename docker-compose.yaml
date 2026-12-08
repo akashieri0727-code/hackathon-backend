@@ -9,6 +9,8 @@ services:
       MYSQL_PWD: localpass
       MYSQL_HOST: db:3306
       MYSQL_DATABASE: hackathon
+      # ローカルだけ、Firebase を使わない偽トークン（Bearer dev:<uid>:<email>）を受け付ける
+      AUTH_DEV_MODE: "1"
     depends_on:
       db:
         condition: service_healthy

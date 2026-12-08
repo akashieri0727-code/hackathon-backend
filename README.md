@@ -9,6 +9,8 @@ api/
   main.py       アプリ本体（CORS、起動時のテーブル作成）
   database.py   接続先を環境変数から組み立てる
   models.py     テーブル定義
+  seed.py       大学・学部・受け渡しスポットの初期データ
+  auth.py       Firebase の IDトークン検証
   schemas.py    リクエスト・レスポンスの型
   routers/      エンドポイント
 tests/          pytest（SQLiteで動く）
@@ -18,6 +20,7 @@ tests/          pytest（SQLiteで動く）
 
 ```bash
 docker compose up --build
+# テーブル定義を変えたときは docker compose down -v で作り直す
 # http://localhost:8080/docs で API を試せる
 ```
 
@@ -39,6 +42,9 @@ GitHub に push すると、GitHub Actions（`.github/workflows/ci.yml`）でも
 | `MYSQL_HOST` | `db:3306` | `/cloudsql/<Cloud SQL の接続名>` |
 | `MYSQL_DATABASE` | `hackathon` | `hackathon` |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Vercel の公開URL（カンマ区切りで複数可） |
+| `FIREBASE_PROJECT_ID` | （不要） | Firebase のプロジェクトID |
+| `AUTH_DEV_MODE` | `1`（偽トークン `Bearer dev:<uid>:<email>` を受け付ける） | **設定しない** |
+| `REQUIRE_UNIVERSITY_EMAIL` | （不要） | 既定は大学メール必須。`0` で外す |
 
 カリキュラムの Go 版では `MYSQL_HOST` を `unix(/cloudsql/接続名)` と書くが、この Python 版では `/cloudsql/接続名` だけを書く。
 
