@@ -1,7 +1,16 @@
-from datetime import datetime
-from typing import Literal
+from datetime import datetime, timezone
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+
+
+def as_utc(value: datetime) -> datetime:
+    # DBには UTC をタイムゾーンなしで保存しているので、返すときに UTC だと明示する
+    # （明示しないと、ブラウザが日本時間として読んで9時間ずれる）
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+
+
+UTCDatetime = Annotated[datetime, AfterValidator(as_utc)]
 
 
 class ORMModel(BaseModel):
@@ -86,7 +95,7 @@ class ItemResponse(ORMModel):
     predicted_price: int | None
     image_url: str | None
     status: str
-    created_at: datetime
+    created_at: UTCDatetime
 
 
 class HistoryEntry(BaseModel):
@@ -95,7 +104,7 @@ class HistoryEntry(BaseModel):
     item_id: int
     seller_faculty_id: int | None
     seller_grade: int | None
-    created_at: datetime
+    created_at: UTCDatetime
 
 
 class ItemDetail(ItemResponse):
@@ -122,7 +131,7 @@ class BundleResponse(ORMModel):
     description: str
     price: int
     status: str
-    created_at: datetime
+    created_at: UTCDatetime
 
 
 class BundleDetail(BundleResponse):
@@ -159,10 +168,10 @@ class OrderResponse(ORMModel):
     bundle_id: int | None
     price: int
     spot_id: int
-    handover_at: datetime
+    handover_at: UTCDatetime
     status: str
-    completed_at: datetime | None
-    created_at: datetime
+    completed_at: UTCDatetime | None
+    created_at: UTCDatetime
 
 
 # ---- キャンパス図鑑 ----
@@ -171,7 +180,7 @@ class OrderResponse(ORMModel):
 class CampusMapSpot(SpotResponse):
     completed: bool
     # 最初にこの場所で受け渡しを完了した日時
-    first_completed_at: datetime | None
+    first_completed_at: UTCDatetime | None
 
 
 class CampusMapResponse(BaseModel):

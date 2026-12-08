@@ -240,3 +240,9 @@ class TestCampusMap:
             assert campus_map["completed_count"] == 2
             assert [s["completed"] for s in campus_map["spots"][:3]] == [True, True, False]
             assert campus_map["completion_rate"] == 2 / len(spots)
+
+
+def test_datetimes_are_returned_as_utc(client, register):
+    seller = register("senpai")
+    created_at = client.post("/items", headers=seller, json=item_body()).json()["created_at"]
+    assert created_at.endswith("Z") or created_at.endswith("+00:00")
