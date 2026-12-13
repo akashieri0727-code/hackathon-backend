@@ -13,7 +13,10 @@ from google.genai import types
 logger = logging.getLogger(__name__)
 
 # 環境変数 GEMINI_MODEL で上書きできる。使えないモデルなら次を試す
-FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+# （Gemini 2.5 系は 2026年10月に Vertex AI での提供が終わり、404 になる）
+FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite"]
+# 新しいモデルは global でしか提供されないことがあるので、両方試す
+LOCATIONS = ["global", "us-central1"]
 
 
 class GeminiUnavailable(Exception):
@@ -30,9 +33,8 @@ def short_reason(error: Exception) -> str:
 
 
 @cache
-def _client() -> genai.Client:
+def _client(location: str) -> genai.Client:
     project = os.getenv("GOOGLE_CLOUD_PROJECT") or os.getenv("FIREBASE_PROJECT_ID")
-    location = os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1")
     return genai.Client(vertexai=True, project=project, location=location)
 
 
@@ -53,18 +55,22 @@ def build_prompt(title: str, category: str, condition: str, faculty: str | None)
 
 async def draft_description(title: str, category: str, condition: str, faculty: str | None) -> str:
     models = [m for m in [os.getenv("GEMINI_MODEL"), *FALLBACK_MODELS] if m]
+    locations = [loc for loc in [os.getenv("GOOGLE_CLOUD_LOCATION"), *LOCATIONS] if loc]
     prompt = build_prompt(title, category, condition, faculty)
     last_error: Exception | None = None
     for model in models:
-        try:
-            response = await _client().aio.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(temperature=0.7, max_output_tokens=2048),
-            )
-            if response.text:
-                return response.text.strip()
-        except Exception as error:  # モデルが無い・権限が無いなど。次のモデルを試す
-            logger.warning("Gemini %s failed: %s", model, error)
-            last_error = error
+        for location in dict.fromkeys(locations):
+            try:
+                response = await _client(location).aio.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    # 考える過程にもトークンを使うモデルがあるので、上限は多めにする
+                    config=types.GenerateContentConfig(temperature=0.7, max_output_tokens=8192),
+                )
+                if response.text:
+                    logger.info("Gemini %s (%s) ok", model, location)
+                    return response.text.strip()
+            except Exception as error:  # モデルが無い・権限が無いなど。次を試す
+                logger.warning("Gemini %s (%s) failed: %s", model, location, error)
+                last_error = error
     raise GeminiUnavailable(short_reason(last_error) if last_error else "empty response")
