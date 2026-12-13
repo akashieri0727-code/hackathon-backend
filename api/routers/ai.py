@@ -52,8 +52,8 @@ async def draft_description(
         text = await gemini.draft_description(
             body.title, body.category, CONDITION_LABELS[body.item_condition], faculty.name if faculty else None
         )
-    except gemini.GeminiUnavailable:
-        raise HTTPException(503, "AIで下書きを作れませんでした。時間をおいてもう一度お試しください")
+    except gemini.GeminiUnavailable as error:
+        raise HTTPException(503, f"AIで下書きを作れませんでした（{error.reason}）。時間をおいてもう一度お試しください")
     return DescriptionResponse(description=text)
 
 

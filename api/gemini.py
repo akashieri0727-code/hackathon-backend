@@ -17,7 +17,16 @@ FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flas
 
 
 class GeminiUnavailable(Exception):
-    pass
+    """reason は画面に出してよい短い理由（例: 403 PERMISSION_DENIED）"""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def short_reason(error: Exception) -> str:
+    code, status = getattr(error, "code", None), getattr(error, "status", None)
+    return " ".join(str(x) for x in (code, status) if x) or type(error).__name__
 
 
 @cache
@@ -58,4 +67,4 @@ async def draft_description(title: str, category: str, condition: str, faculty: 
         except Exception as error:  # モデルが無い・権限が無いなど。次のモデルを試す
             logger.warning("Gemini %s failed: %s", model, error)
             last_error = error
-    raise GeminiUnavailable(str(last_error))
+    raise GeminiUnavailable(short_reason(last_error) if last_error else "empty response")
