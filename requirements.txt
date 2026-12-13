@@ -1,7 +1,14 @@
 fastapi[standard]
 sqlalchemy[asyncio]
-asyncmy
+# 0.3.0 から暗号化なしの接続でのパスワード認証を断るようになり、ローカルのMySQLに接続できない（本番も同じ恐れがある）
+asyncmy<0.3
 cryptography
 firebase-admin
 # 1.46.0はFastAPI 0.165.1と互換性がなく、リクエスト時にエラーになるため
 opentelemetry-api<1.46
+# 機械学習（学習時と同じ版でないと保存したモデルを読めないので固定する）
+scikit-learn==1.10.0
+pandas
+joblib
+# Gemini（Vertex AI 経由）
+google-genai

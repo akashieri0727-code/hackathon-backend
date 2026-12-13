@@ -110,6 +110,8 @@ class HistoryEntry(BaseModel):
 class ItemDetail(ItemResponse):
     seller: SellerResponse
     history: list[HistoryEntry]
+    # 教師なし学習で分けたグループの名前
+    group_name: str | None = None
 
 
 # ---- セット ----
@@ -188,3 +190,31 @@ class CampusMapResponse(BaseModel):
     completed_count: int
     total_count: int
     completion_rate: float
+
+
+# ---- AI（機械学習・Gemini） ----
+
+
+class PriceEstimateRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    category: str = Field(min_length=1, max_length=50)
+    item_condition: Condition
+
+
+class PriceEstimateResponse(BaseModel):
+    predicted_price: int
+    # 教師なし学習で分けたグループ（例: 「電気ケトル・電子レンジ・炊飯器」）
+    group_name: str | None
+
+
+class DescriptionRequest(PriceEstimateRequest):
+    target_faculty_id: int | None = None
+
+
+class DescriptionResponse(BaseModel):
+    description: str
+
+
+class Recommendation(BaseModel):
+    item: ItemResponse
+    reason: str

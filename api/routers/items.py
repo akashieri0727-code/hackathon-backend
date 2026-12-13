@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api import ml
 from api.database import get_db
 from api.deps import get_current_user
 from api.models import Bundle, BundleItem, Faculty, Item, Order, User
@@ -95,6 +96,7 @@ async def get_item(item_id: int, user: User = Depends(get_current_user), db: Asy
         **ItemResponse.model_validate(item).model_dump(),
         seller=SellerResponse.model_validate(seller),
         history=history,
+        group_name=ml.group_name(item.cluster_id),
     )
 
 
@@ -104,7 +106,14 @@ async def create_item(body: ItemCreate, user: User = Depends(get_current_user), 
     if body.previous_item_id is not None and not await bought_by(body.previous_item_id, user.id, db):
         raise HTTPException(422, "引き継ぎ元には、自分が受け取った商品だけを指定できます")
 
-    item = Item(seller_id=user.id, university_id=user.university_id, **body.model_dump())
+    item = Item(
+        seller_id=user.id,
+        university_id=user.university_id,
+        # 機械学習: 価格の目安（教師あり）とグループ（教師なし）を出品時に記録する
+        predicted_price=ml.predict_price(body.title, body.category, body.item_condition),
+        cluster_id=ml.assign_clusters([(body.title, body.category)])[0],
+        **body.model_dump(),
+    )
     db.add(item)
     await db.commit()
     await db.refresh(item)

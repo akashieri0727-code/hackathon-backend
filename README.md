@@ -53,3 +53,16 @@ GitHub に push すると、GitHub Actions（`.github/workflows/ci.yml`）でも
 1. Cloud Run の「接続」タブで、Cloud SQL のインスタンスを指定する
 2. 上の表の環境変数を設定する
 3. コンテナは `PORT`（既定 8080）で待ち受ける
+
+## 機械学習と Gemini
+
+| 機能 | 種類 | 中身 | API |
+|---|---|---|---|
+| 価格の目安 | 教師あり学習 | 商品名（文字n-gramのTF-IDF）・カテゴリ・状態 → log(価格) を Ridge 回帰 | `POST /ai/price-estimate`、出品時に `predicted_price` に保存 |
+| 商品のグループ分け・レコメンド | 教師なし学習 | 商品名（状態を表す言葉を除く）＋カテゴリ → KMeans（グループ数はシルエット係数で選択）。同じグループ・特徴の近さで「似ている商品」「あなたへのおすすめ」を出す | `GET /ai/items/{id}/similar`、`GET /ai/recommendations`、出品時に `cluster_id` に保存 |
+| 説明文の下書き | Gemini（Vertex AI） | 商品名・カテゴリ・状態・対象学部から、先輩→後輩向けの説明文を下書き | `POST /ai/description` |
+
+- データ: 日本の大学の学用品が対象で、MerRec 等（英語・米ドル）とは商品も価格帯も合わないため、要件の「自前で用意しても構わない」に沿って学用品カタログ（定価）と状態別の中古相場の割合から 3,000 件を作成（`ml/make_dataset.py`）
+- 学習: `python ml/make_dataset.py && python ml/train.py`（モデルは `api/ml_models/`、評価は `ml/metrics.json`）
+- 評価（テスト600件）: 価格の平均絶対誤差 約500円（カテゴリの中央値で答えるだけだと約1,800円）、誤差率の中央値 13%
+- Gemini は Cloud Run のサービスアカウントで Vertex AI を呼ぶ（APIキー不要）。Vertex AI API の有効化が必要。モデルは `GEMINI_MODEL` で変更可
